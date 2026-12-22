@@ -177,6 +177,7 @@ ol li.on{opacity:1}ol li.on::before{background:var(--sun)}ol li.ok::before{backg
 <p class="err" id="gerr" role="alert"></p></div></dialog>
 <dialog id="track" aria-labelledby="tt"><div class="sheet"><div class="top"><h2 id="tt">متابعة الطلب</h2><button id="closeT" class="line">إغلاق</button></div>
 <div class="no" id="tno"></div><p class="now" id="tnow" aria-live="polite"></p><ol id="steps"></ol><p id="titems"></p><div id="cx" hidden><button class="wide" id="cxb" style="background:none;box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)"></button></div><p class="err" id="cxe" role="alert"></p><p id="cxn" style="margin-top:10px;font-weight:700"></p><p id="tph" style="margin-top:10px"></p>
+<div class="kind" id="alr"><button id="sndC" aria-pressed="true"></button><button id="ntf" hidden>فعّل الإشعارات</button></div><p id="alh" style="font-size:14px"></p>
 <a class="btn wide" id="wa" target="_blank" rel="noopener">أرسل نسخة على واتساب</a><button class="wide" id="again">طلب جديد</button></div></dialog>
 <style>
 #staff{min-height:100vh;background:var(--soft);padding-block:20px 60px}
@@ -197,6 +198,8 @@ ol li.on{opacity:1}ol li.on::before{background:var(--sun)}ol li.ok::before{backg
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin:16px 0}.tile{background:#fff;border-radius:16px;padding:16px}.tile b{display:block;font:40px/1.1 Lalezar,Tahoma,sans-serif}.tile small{font-size:14px;display:block;line-height:1.5}
 .rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;align-items:start}.rep .card{margin:0}.rep h3{margin:0 0 10px}.hb{padding:9px 0;border-bottom:2px solid var(--soft)}.hb>div{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.hb i{display:block;height:10px;border-radius:0 5px 5px 0;background:var(--ink);margin-top:6px;min-width:3px}.hb button{min-height:36px;padding:4px 12px;font-size:14px}[dir=rtl] .hb i{border-radius:5px 0 0 5px}
 .flt{display:flex;flex-wrap:wrap;gap:12px}.flt label{margin:0;flex:1 1 200px;max-width:320px}.shots{display:flex;gap:10px;margin-top:10px}.shots a{flex:1;color:inherit;font-size:14px;font-weight:700}.shots img{width:100%;height:120px;object-fit:cover;border-radius:10px;background:var(--soft);display:block}</style>
+<style>#toast{position:fixed;inset:14px 0 auto;margin:0 auto;width:min(calc(100% - 28px),460px);border:0;border-radius:16px;padding:16px 18px;background:#14784a;color:#fff;box-shadow:0 8px 30px #3a102266;text-align:start;cursor:pointer;justify-content:start}#toast.bad{background:var(--hot)}#toast b,#toast span{display:block;line-height:1.45}#toast b{font-size:20px}#toast:not(:popover-open){display:none}#alr button{font-size:15px;padding:8px 10px}#alr button[hidden]{display:none}</style>
+<button id="toast" popover="manual"><span role="status" id="tmsg"></span></button>
 <dialog id="hey" aria-label="رسالة من المحل"><div class="sheet"><div id="heyb"></div><button class="dark" id="heyx" style="width:100%;margin-top:18px;min-height:52px">تمام</button></div></dialog>
 <dialog id="ed" aria-labelledby="edt"><div class="sheet"><div class="top"><h2 id="edt"></h2><button class="line" id="edx">إغلاق</button></div><form id="edf" novalidate><div id="edb"></div><p class="err" id="ede" role="alert"></p><button class="dark" id="eds" style="width:100%;margin-top:16px;min-height:52px"></button></form></div></dialog>
 <section id="staff"><div class="in"><form id="slog" novalidate><h2 id="slt"></h2><p class="hint" id="snh"></p><div id="snew"><label for="sno">الرقم الوظيفي</label><input id="sno" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="8"><label for="scode" id="scl"></label><input id="scode" autocomplete="off" dir="ltr" maxlength="8" style="text-transform:uppercase"></div>
@@ -232,7 +235,7 @@ function make(c){
  // one live subscription per table; refetch on change, with a slow refresh in case the connection drops
  const live={};let n=0;
  const kick=k=>{const l=live[k];if(!l)return;clearTimeout(l.t);l.t=setTimeout(async()=>{try{l.rows=await get[k]();l.fs.forEach(f=>f.next(l.rows))}catch(e){if(!l.rows)l.fs.forEach(f=>f.err?.(e))}},60)};
- const sub=(k,next,err)=>{const f={next,err};if(!live[k]){const l=live[k]={fs:new Set()};const tb=k==='orders'?['orders','branches']:k==='costs'?['menu']:[k];let ch=c.channel(k+'-'+(++n));for(const x of tb)ch=ch.on('postgres_changes',{event:'*',schema:'public',table:x},()=>kick(k));l.ch=ch.subscribe();l.iv=setInterval(()=>{if(!document.hidden)kick(k)},20000)}
+ const sub=(k,next,err)=>{const f={next,err};if(!live[k]){const l=live[k]={fs:new Set()};const tb=k==='orders'?['orders','branches']:k==='costs'?['menu']:[k];let ch=c.channel(k+'-'+(++n));for(const x of tb)ch=ch.on('postgres_changes',{event:'*',schema:'public',table:x},()=>kick(k));l.ch=ch.subscribe();l.iv=setInterval(()=>{if(!document.hidden||k==='orders')kick(k)},20000)}
   const l=live[k];l.fs.add(f);if(l.rows)setTimeout(()=>l.fs.has(f)&&next(l.rows));kick(k);return()=>{l.fs.delete(f);if(!l.fs.size&&live[k]===l){clearInterval(l.iv);clearTimeout(l.t);c.removeChannel(l.ch);delete live[k]}}};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)Object.keys(live).forEach(kick)});
  return{c,sub,refresh:kick,save:async(k,id,d)=>{await save[k](id,d);kick(k)},del:async(k,id)=>{ok(await c.from(k).delete().eq('id',id));kick(k)},rpc:async(f,a)=>ok(await c.rpc(f,a)),branch:bid,order,
@@ -350,7 +353,7 @@ function track(){if(!cur){bar();return}
 let cxs=0;const room=()=>cur&&cur.st==='new'?cur.at+CXL-Date.now():0;
 function cancelUi(){const m=room(),n=cur?.st==='prep'?'بدأ تحضير طلبك، فما ينلغى من هنا. إذا تبي تلغيه تواصل مع الفرع.':cur?.st==='new'&&m<=0?'انتهت مهلة الإلغاء. إذا تبي تلغيه تواصل مع الفرع.':'';if($('cxn').textContent!==n)$('cxn').textContent=n;$('cx').hidden=m<=0;if(m<=0){cxs=0;return}const c=Math.ceil(m/1000);const w=(cxs?'اضغط مرة ثانية لتأكيد الإلغاء':'إلغاء الطلب')+` (${Math.floor(c/60)}:${String(c%60).padStart(2,'0')})`;if($('cxb').textContent!==w)$('cxb').textContent=w}
 $('cxb').onclick=async()=>{const b=$('cxb');if(b.disabled||room()<=0)return cancelUi();if(!cxs){cxs=1;setTimeout(()=>{cxs=0;cancelUi()},5000);return cancelUi()}
- b.disabled=true;$('cxe').textContent='';try{await wait(CU.save('orders',s.order,{cancel:true}),15000)}catch(x){$('cxe').textContent=why(x)}b.disabled=false;cxs=0;cancelUi()};
+ b.disabled=true;selfX=true;$('cxe').textContent='';try{await wait(CU.save('orders',s.order,{cancel:true}),15000)}catch(x){selfX=false;$('cxe').textContent=why(x)}b.disabled=false;cxs=0;cancelUi()};
 setInterval(()=>{if($('track').open)cancelUi()},1000);
 // ---- help desk ----
 const FK=['شكوى','اقتراح','شكر'];s.fk=0;
@@ -362,12 +365,35 @@ $('fb').onsubmit=async e=>{e.preventDefault();const b=$('fsend'),msg=$('fmsg').v
  b.disabled=true;b.textContent='جاري الإرسال…';try{await wait(CU.guest(),15000);let po='',pi='';if(s.fk===0){const a=$('fpo').files[0],z=$('fpi').files[0];if(a)po=await wait(CU.attach(await shrink(a)),40000);if(z)pi=await wait(CU.attach(await shrink(z)),40000)}
  const no=await wait(CU.feedback({po,pi,kind:FK[s.fk],branch:$('fbr').value,order:$('fno').value.trim(),msg,contact:$('fct').value.trim(),name:me?me.name:''}),15000);$('fpo').value=$('fpi').value=$('fmsg').value=$('fno').value=s.fmsg=s.fno='';$('fok').textContent=`وصلت رسالتك للإدارة. رقم المتابعة ${no}`}
  catch(x){$('ferr').textContent=x?.say||why(x)}b.disabled=false;b.textContent='أرسل للإدارة'};
-async function follow(id){if(!id)return;unsub?.();let miss=0;unsub=CU.sub('orders',l=>{const o=l.find(x=>x.id===id);if(o){miss=0;cur=o;track()}else if(++miss>1){cur=null;$('track').close();remember(null);unsub?.();bar()}},()=>{$('tnow').textContent='انقطع الاتصال. حدّث الصفحة لمتابعة الطلب.'})}
+// ---- customer alerts: sound, vibration, on-page message, and a system notification in the background ----
+let cAud=null,quiet=false,selfX=false,ring=0,tT=0;const title0=document.title;try{quiet=localStorage.getItem('duha-quiet')==='1'}catch{}
+const wake=()=>{try{cAud=cAud||new (window.AudioContext||window.webkitAudioContext)();if(cAud.state!=='running')cAud.resume()}catch{}};
+document.addEventListener('pointerdown',()=>{if(!mode&&(cur||count()))wake()},true);
+const TUNE={prep:[659,880],more:[587,587],ready:[784,988,1319],done:[988,784],no:[392,294],x:[392,294]};
+const play=k=>{if(quiet||!cAud)return;TUNE[k].forEach((f,i)=>{const o=cAud.createOscillator(),g=cAud.createGain(),a=cAud.currentTime+.02+i*.2;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.4,a);g.gain.exponentialRampToValueAtTime(.001,a+.42);o.connect(g).connect(cAud.destination);o.start(a);o.stop(a+.45)})};
+const hush=()=>{clearInterval(ring);ring=0;document.title=title0;try{$('toast').hidePopover()}catch{}};
+function alertMe(k,h,b){hush();$('toast').classList.toggle('bad',k==='no'||k==='x');$('tmsg').innerHTML=`<b>${esc(h)}</b><span>${esc(b)}</span>`;(document.querySelector('dialog[open]')||document.body).append($('toast'));try{$('toast').showPopover()}catch{}
+ clearTimeout(tT);if(k!=='ready')tT=setTimeout(()=>{try{$('toast').hidePopover()}catch{}},9000);
+ play(k);if(!quiet)try{navigator.vibrate?.(k==='ready'?[300,120,300,120,500]:[200,100,200])}catch{}
+ if(k==='ready'){let n=0;document.title='● طلبك جاهز';ring=setInterval(()=>{if(++n>=5){clearInterval(ring);return}play(k)},4000)}
+ if(document.hidden&&'Notification' in window&&Notification.permission==='granted')navigator.serviceWorker?.getRegistration().then(g=>g?.showNotification(h,{body:b,tag:'duha-order',renotify:true,dir:'rtl',lang:'ar',vibrate:[200,100,200],silent:quiet})).catch(()=>{})}
+function moved(was,o){const now_=o.id+':'+o.st+':'+o.eta;let last='';try{last=localStorage.getItem('duha-st')||''}catch{}keep('duha-st',now_);
+ const [id,st,eta]=last.split(':');if(id!==o.id||last===now_)return;const n='طلبك #'+o.no;
+ if(o.st==='prep'&&st==='prep')return +eta<o.eta&&alertMe('more','نحتاج وقت أكثر شوي',`${n} يتأخر 5 دقائق. نعتذر لك.`);
+ if(o.st==='x'&&selfX){selfX=false;return}
+ const M_={prep:['قبلنا طلبك وبدأ التحضير',`${n} يجهز خلال ${left(o.eta)} تقريبًا.`],ready:['طلبك جاهز!',o.kind?`${n} في الطريق لطاولتك.`:`${n} بانتظارك في فرع ${o.branch}.`],done:['تم التسليم، بالعافية',o.pts?`كسبت ${o.pts} نقطة.`:n],no:['نعتذر، ما قدرنا نقبل طلبك',`${n}. تواصل مع الفرع إذا احتجت مساعدة.`],x:['تم إلغاء طلبك',`${n} ألغاه الفرع.`]}[o.st];if(M_)alertMe(o.st,...M_)}
+function alertUi(){$('sndC').textContent=quiet?'الصوت مقفل':'الصوت شغّال';$('sndC').setAttribute('aria-pressed',!quiet);const can='Notification' in window&&'serviceWorker' in navigator,p=can?Notification.permission:'';$('ntf').hidden=p!=='default';if(p==='granted')navigator.serviceWorker.register('sw.js').catch(()=>{});$('alr').style.gridTemplateColumns=p==='default'?'':'1fr';
+ $('alh').textContent=p==='granted'?'الإشعارات مفعّلة. خلّ الصفحة مفتوحة في الخلفية ولا تغلقها.':p==='denied'?'الإشعارات مرفوضة من المتصفح. خلّ الصفحة مفتوحة عشان تسمع التنبيه.':'خلّ الصفحة مفتوحة وارفع صوت الجوال عشان تسمع التنبيه.'}
+$('sndC').onclick=()=>{quiet=!quiet;keep('duha-quiet',quiet?'1':null);wake();if(quiet)clearInterval(ring);else play('prep');alertUi()};
+$('ntf').onclick=async()=>{try{if(await Notification.requestPermission()==='granted')await navigator.serviceWorker.register('sw.js')}catch{}alertUi()};
+$('toast').onclick=()=>{hush();if(cur&&!$('track').open){for(const d of ['cart','hey','gate'])$(d).close();track();$('track').showModal()}};
+$('track').addEventListener('pointerdown',e=>{if(ring&&!e.target.closest('#toast'))hush()});
+async function follow(id){if(!id)return;unsub?.();let miss=0;unsub=CU.sub('orders',l=>{const o=l.find(x=>x.id===id);if(o){miss=0;const was=cur;cur=o;track();moved(was,o)}else if(++miss>1){cur=null;$('track').close();remember(null);unsub?.();bar()}},()=>{$('tnow').textContent='انقطع الاتصال. حدّث الصفحة لمتابعة الطلب.'})}
 function remember(id){s.order=id;try{id?localStorage.setItem('duha-order',id):localStorage.removeItem('duha-order')}catch{}}
-$('send').onclick=async()=>{const b=$('send');if(b.disabled||!count())return;if(!BR.includes(s.branch)){gate('br');return}b.disabled=true;b.textContent='جاري الإرسال…';$('err').textContent='';
+$('send').onclick=async()=>{const b=$('send');if(b.disabled||!count())return;wake();hush();if(!BR.includes(s.branch)){gate('br');return}b.disabled=true;b.textContent='جاري الإرسال…';$('err').textContent='';
  try{await wait(CU.guest(),15000);
   const o=CU.order(await wait(CU.rpc('place_order',{p_branch:CU.branch(s.branch),p_items:keys().map(k=>cost(k)?{reward:k,q:s.cart[k]}:{id:k,q:s.cart[k]}),p_name:s.name,p_at_table:!!s.kind,p_table:s.kind?s.table:'',p_memo:s.memo}),20000));
-  s.cart={};s.memo=$('memo').value='';cur=o;remember(o.id);draw();track();follow(o.id);$('cart').close();$('track').showModal()}
+  s.cart={};s.memo=$('memo').value='';cur=o;selfX=false;keep('duha-st',o.id+':'+o.st+':'+o.eta);remember(o.id);draw();track();follow(o.id);$('cart').close();$('track').showModal()}
  catch(x){$('err').textContent=why(x)}
  b.disabled=false;b.textContent='أرسل الطلب'};
 $('trackBtn').onclick=()=>{track();$('track').showModal()};$('closeT').onclick=()=>$('track').close();$('track').onclick=e=>{if(e.target===$('track'))$('track').close()};
@@ -467,7 +493,7 @@ $('board').onclick=async e=>{const b=e.target.closest('[data-o]');if(!b||b.disab
  try{if(a==='cancel'){await ST.rpc('branch_cancel',{p_id:id});ST.refresh('orders')}else await ST.save('orders',id,+a?{st:'prep',eta:+a,readyAt:Date.now()+a*6e4}:a==='more'?{eta:o.eta+5,readyAt:Math.max(o.readyAt,Date.now())+3e5}:{st:a})}
  catch(x){$('serr').textContent=why(x);html='';board()}};
 $('snd').onclick=()=>{if(audio){audio.close();audio=null}else{audio=new (window.AudioContext||window.webkitAudioContext)();beep()}$('snd').setAttribute('aria-pressed',!!audio);$('snd').textContent=audio?'صوت التنبيه شغّال':'شغّل صوت التنبيه'};
-const route=()=>{const h=location.hash,m=h==='#staff'?'staff':h==='#admin'?'admin':'';document.body.classList.toggle('staff',!!m);for(const a of document.querySelectorAll('.sw a'))if(a.dataset.v===(m||'top'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+alertUi();const route=()=>{hush();const h=location.hash,m=h==='#staff'?'staff':h==='#admin'?'admin':'';document.body.classList.toggle('staff',!!m);for(const a of document.querySelectorAll('.sw a'))if(a.dataset.v===(m||'top'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  if(!m){mode='';offAll();emp=role=null;welcome();return}
  for(const d of ['cart','track','gate','ed','hey'])$(d).close();scrollTo(0,0);if(m===mode)return;mode=m;offAll();window.ST=m==='admin'?MG:EM;first=false;enter(null);watch().catch(x=>{$('slerr').textContent=why(x)})};addEventListener('hashchange',route);
 setInterval(()=>{if(cur)track();if(staffOn)board()},10000);
